@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acsy - Easy Accounting</title>
+  <style>
+/*__FONTS_CSS__*/
+/*__APP_CSS__*/
+  </style>
+</head>
+<body>
+  <div class="workspace" id="workspace">
+    <header class="mobile-topbar" id="mobileTopbar">
+      <button id="btnMobileDrawer" class="icon-btn" type="button" aria-label="เปิดรายการบัญชี" aria-expanded="false">☰</button>
+      <img class="brand-logo" src="__LOGO_DATA_URI__" alt="Acsy" />
+      <button id="btnMobileCount" class="mobile-count-btn" type="button" title="ดูรายการทั้งหมด">0 รายการ</button>
+    </header>
+    <div id="mobileDrawerBackdrop" class="mobile-drawer-backdrop hidden" aria-hidden="true"></div>
+
+    <!-- Left event feed and input -->
+    <aside class="left-rail" id="leftRail" aria-label="รายการบัญชี">
+      <div class="rail-drawer" id="railDrawer">
+        <header class="rail-head">
+          <div class="brand-group">
+            <img class="brand-logo" src="__LOGO_DATA_URI__" alt="Acsy" />
+          </div>
+          <div class="rail-head-actions">
+            <button id="btnUndo" class="icon-btn" type="button" title="ย้อนกลับ 1 ขั้น">↶</button>
+            <details class="more-menu" id="moreMenu">
+              <summary class="icon-btn" title="เพิ่มเติม">⋯</summary>
+              <div class="menu-pop">
+                <button id="btnBusinessName" type="button">ตั้งชื่อกิจการ</button>
+                <button id="btnBatchOpen" type="button">วางหลายรายการพร้อมกัน</button>
+                <button id="btnSaveJsonMenu" type="button">บันทึกงานไว้ทำต่อ (.json)</button>
+                <button id="btnLoadJsonMenu" type="button">เปิดงานเก่า (.json)</button>
+                <button id="btnSample" type="button">โหลดร้านตัวอย่าง (10 รายการ)</button>
+                <button id="btnReset" type="button">ล้างรายการทั้งหมด</button>
+              </div>
+            </details>
+            <button id="btnCloseDrawer" class="icon-btn mobile-only" type="button" aria-label="ปิดรายการ">✕</button>
+            <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
+          </div>
+        </header>
+
+        <div id="sampleBanner" class="sample-banner hidden" role="status"></div>
+        <div id="eventFeed" class="event-feed" role="list"></div>
+      </div>
+
+      <div class="composer-dock" id="composerDock">
+        <div id="storageRecovery" class="storage-recovery hidden" role="alert"></div>
+        <div id="warningsBar" class="rail-warning hidden"></div>
+        <div id="quickFeedback" class="rail-feedback hidden"></div>
+
+        <footer class="rail-composer">
+          <div class="quick-pills" aria-label="ทางลัด">
+            <button type="button" class="qpill" data-preset="ขายของ ">ขายของ</button>
+            <button type="button" class="qpill" data-preset="ซื้อของมาขาย ">ซื้อของมาขาย</button>
+            <button type="button" class="qpill" data-preset="ค่าเช่า ">ค่าเช่า</button>
+            <button type="button" class="qpill" data-preset="กู้เงิน ">กู้เงิน</button>
+            <button type="button" class="qpill" id="btnManualOpen">+ แบบละเอียด</button>
+          </div>
+
+          <form id="composerForm" class="composer-box" autocomplete="off">
+            <textarea id="composerInput" rows="2"
+              placeholder='พิมพ์รายการ เช่น "ขายกาแฟ 1200" หรือวางหลายบรรทัด'></textarea>
+            <div class="composer-bar">
+              <button id="btnComposerPlus" class="plus-btn" type="button" title="เพิ่มรายการแบบละเอียด">+</button>
+              <span class="composer-hint">Enter เพื่อเพิ่ม / วางหลายบรรทัดได้</span>
+              <button type="submit" class="send-btn" title="เพิ่มรายการ (Enter)">↑</button>
+            </div>
+          </form>
+        </footer>
+      </div>
+    </aside>
+
+    <!-- Column splitter -->
+    <div id="colSplitter" class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="ปรับความกว้างแถบรายการ" title="ลากเพื่อปรับความกว้าง (ดับเบิลคลิกคืนค่า หรือใช้ลูกศรซ้าย/ขวา)"></div>
+
+    <!-- Right statements workspace -->
+    <main class="canvas">
+      <!-- Top summary bar -->
+      <header class="canvas-bar">
+        <div class="bar-summary" id="barSummary">
+          <span id="sampleSumTag" class="sample-sum-tag hidden">ยอดตัวอย่าง</span>
+          <span class="sum-item">เงินสด/ธนาคาร <strong id="sumCash">0.00</strong></span>
+          <span class="sum-sep">|</span>
+          <span class="sum-item">กำไรสุทธิ <strong id="sumNet">0.00</strong></span>
+          <span class="sum-sep">|</span>
+          <span class="sum-item">สินทรัพย์ <strong id="sumAssets">0.00</strong></span>
+          <span class="sum-sep">=</span>
+          <span class="sum-item">หนี้สิน <strong id="sumLiab">0.00</strong></span>
+          <span class="sum-sep">+</span>
+          <span class="sum-item">ทุน <strong id="sumEquity">0.00</strong></span>
+        </div>
+
+        <div class="bar-right">
+          <span id="unbalancedAlert" class="unbal-alert hidden" role="alert"></span>
+          <button id="btnExport" class="btn-export" type="button">Export .xlsx</button>
+        </div>
+      </header>
+
+      <!-- Sheet viewport -->
+      <section id="sheetViewport" class="sheet-viewport"></section>
+
+      <!-- Bottom sheet tabs and replay bar -->
+      <footer class="sheet-footer">
+        <nav class="sheet-tabs" role="tablist" aria-label="แผ่นงาน">
+          <button class="sheet-tab active" data-view="all3" role="tab" aria-selected="true">รวม 3 งบ</button>
+          <button class="sheet-tab" data-view="bs" role="tab" aria-selected="false">งบฐานะการเงิน</button>
+          <button class="sheet-tab" data-view="is" role="tab" aria-selected="false">งบกำไรขาดทุน</button>
+          <button class="sheet-tab" data-view="cf" role="tab" aria-selected="false">งบกระแสเงินสด</button>
+          <button class="sheet-tab" data-view="equity" role="tab" aria-selected="false">ส่วนของเจ้าของ</button>
+          <button class="sheet-tab" data-view="journal" role="tab" aria-selected="false">Journal</button>
+          <button class="sheet-tab" data-view="tb" role="tab" aria-selected="false">Trial Balance</button>
+          <button class="sheet-tab" data-view="flow" role="tab" aria-selected="false">Flow</button>
+        </nav>
+
+        <div class="replay-bar" id="replayBar">
+          <button id="replayPrev" class="r-btn" type="button" title="ก้าวก่อน">◀</button>
+          <input id="replaySlider" type="range" min="0" max="0" value="0" aria-label="เลื่อนดูย้อนหลังทีละรายการ" />
+          <button id="replayNext" class="r-btn" type="button" title="ก้าวถัดไป">▶</button>
+          <button id="replayCount" class="replay-count" type="button" title="คลิกเพื่อกลับรายการล่าสุด">0/0</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ADD / EDIT EVENT MODAL -->
+  <div id="editorBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <form id="editorForm" class="modal-card" autocomplete="off">
+      <div class="modal-head">
+        <h2 id="editorTitle">เพิ่ม / แก้ไขรายการ</h2>
+        <button id="editorClose" class="icon-btn" type="button" aria-label="ปิด">✕</button>
+      </div>
+
+      <div class="modal-grid">
+        <div class="m-field m-full">
+          <span>ประเภทรายการ</span>
+          <input id="edType" type="hidden" value="sale" />
+          <button id="edTypeBtn" type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span id="edTypeText">ขายของ</span><span class="dd-caret">▾</span>
+          </button>
+          <div id="edTypeMenu" class="dd-menu hidden" role="listbox"></div>
+        </div>
+
+        <label class="m-field">
+          <span>จำนวนเงิน (บาท)</span>
+          <input id="edAmount" type="text" inputmode="decimal" placeholder="0.00" required />
+        </label>
+
+        <label class="m-field hidden" id="edCostWrap">
+          <span>ต้นทุนของที่ขาย</span>
+          <input id="edCost" type="text" inputmode="decimal" placeholder="0.00" />
+        </label>
+
+        <div class="m-field hidden" id="edExpenseWrap">
+          <span>หมวดค่าใช้จ่าย</span>
+          <input id="edExpense" type="hidden" value="5210" />
+          <button id="edExpenseBtn" type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span id="edExpenseText">ค่าเช่า</span><span class="dd-caret">▾</span>
+          </button>
+          <div id="edExpenseMenu" class="dd-menu hidden" role="listbox"></div>
+        </div>
+
+        <div class="m-field hidden" id="edPayTargetWrap">
+          <span>ชำระหนี้บัญชี</span>
+          <input id="edPayTarget" type="hidden" value="2110" />
+          <button id="edPayTargetBtn" type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span id="edPayTargetText">เจ้าหนี้การค้า</span><span class="dd-caret">▾</span>
+          </button>
+          <div id="edPayTargetMenu" class="dd-menu hidden" role="listbox"></div>
+        </div>
+
+        <div class="m-field m-full hidden" id="edPrepaidKindWrap">
+          <span>ประเภทจ่ายล่วงหน้า</span>
+          <input id="edPrepaidKind" type="hidden" value="operating" />
+          <button id="edPrepaidKindBtn" type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span id="edPrepaidKindText">ค่าใช้จ่ายดำเนินงานล่วงหน้า</span><span class="dd-caret">▾</span>
+          </button>
+          <div id="edPrepaidKindMenu" class="dd-menu hidden" role="listbox"></div>
+        </div>
+
+        <div class="m-field m-full hidden" id="edAdjustWrap">
+          <span>ประเภทรายการปรับปรุง</span>
+          <input id="edAdjust" type="hidden" value="depreciation" />
+          <button id="edAdjustBtn" type="button" class="dd-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span id="edAdjustText">ค่าเสื่อมราคาอุปกรณ์</span><span class="dd-caret">▾</span>
+          </button>
+          <div id="edAdjustMenu" class="dd-menu hidden" role="listbox"></div>
+        </div>
+
+        <label class="m-field m-check hidden" id="edCreditWrap">
+          <input id="edCredit" type="checkbox" />
+          <span id="edCreditLabel">ติดไว้ก่อน</span>
+        </label>
+
+        <div class="m-field m-full">
+          <span>วันที่ (วัน / เดือน / พ.ศ.)</span>
+          <input id="edDate" type="hidden" value="" />
+          <div class="date-lock" role="group" aria-label="เลือกวันที่">
+            <div class="dl-col">
+              <button type="button" class="dl-arrow" data-dl="day" data-dir="1" aria-label="เพิ่มวัน">▲</button>
+              <input id="dlDay" type="text" inputmode="numeric" maxlength="2" aria-label="วัน" />
+              <button type="button" class="dl-arrow" data-dl="day" data-dir="-1" aria-label="ลดวัน">▼</button>
+            </div>
+            <span class="dl-sep">/</span>
+            <div class="dl-col">
+              <button type="button" class="dl-arrow" data-dl="month" data-dir="1" aria-label="เพิ่มเดือน">▲</button>
+              <input id="dlMonth" type="text" inputmode="numeric" maxlength="2" aria-label="เดือน" />
+              <button type="button" class="dl-arrow" data-dl="month" data-dir="-1" aria-label="ลดเดือน">▼</button>
+            </div>
+            <span class="dl-sep">/</span>
+            <div class="dl-col dl-year">
+              <button type="button" class="dl-arrow" data-dl="year" data-dir="1" aria-label="เพิ่มปี">▲</button>
+              <input id="dlYear" type="text" inputmode="numeric" maxlength="4" aria-label="ปี พ.ศ." />
+              <button type="button" class="dl-arrow" data-dl="year" data-dir="-1" aria-label="ลดปี">▼</button>
+            </div>
+            <div class="dl-quick">
+              <span id="dlMonthName" class="dl-mname">ธ.ค.</span>
+              <button id="btnDateToday" class="d-chip" type="button">วันนี้</button>
+              <button id="btnDateYesterday" class="d-chip" type="button">เมื่อวาน</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="m-field m-full">
+          <span>คำอธิบายรายการ</span>
+          <input id="edNote" type="text" placeholder="เช่น ขายกาแฟหน้าร้าน" />
+        </label>
+        <div id="edNoteAmtHint" class="m-full note-amt-hint hidden"></div>
+      </div>
+
+      <div id="edError" class="modal-error hidden"></div>
+
+      <div class="modal-foot">
+        <button id="edDelete" class="btn-danger hidden" type="button">ลบรายการนี้</button>
+        <div class="modal-foot-right">
+          <button id="edCancel" class="btn-ghost" type="button">ยกเลิก</button>
+          <button type="submit" class="btn-save">บันทึก</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Multi-line import modal -->
+  <div id="batchBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2 id="batchTitle">ตรวจรายการก่อนเพิ่ม</h2>
+        <button id="batchClose" class="icon-btn" type="button" aria-label="ปิด">✕</button>
+      </div>
+
+      <div id="batchInputWrap" class="batch-input-wrap hidden">
+        <textarea id="batchPasteInput" rows="4" placeholder="วางรายการหลายบรรทัดที่นี่ (1 บรรทัด = 1 รายการ)"></textarea>
+        <div class="batch-input-actions">
+          <button id="batchAnalyze" class="btn-save" type="button">วิเคราะห์รายการ</button>
+        </div>
+      </div>
+
+      <div id="batchSummary" class="batch-summary"></div>
+      <div id="batchTrunc" class="batch-trunc hidden"></div>
+      <div id="batchList" class="batch-list"></div>
+
+      <div class="modal-foot">
+        <button id="batchCancel" class="btn-ghost" type="button">ยกเลิก</button>
+        <div class="modal-foot-right">
+          <button id="batchCommit" class="btn-save" type="button">เพิ่มเฉพาะแถวที่พร้อม (0)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+/*__ENGINE_JS__*/
+  </script>
+  <script>
+/*__XLSX_JS__*/
+  </script>
+  <script>
+/*__APP_JS__*/
+  </script>
+</body>
+</html>

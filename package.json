@@ -1,0 +1,17 @@
+{
+  "name": "acsy",
+  "version": "1.0.0",
+  "description": "Single-file double-entry accounting web app with a 31-account Thai chart of accounts, Direct Method Cash Flow, and formula-driven .xlsx export.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node tests/engine.test.mjs && node tests/xlsx.test.mjs && node tests/app.test.mjs",
+    "test:stress": "node tests/stress-100k.test.mjs",
+    "check": "npm run build && npm test && npm run test:stress"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
